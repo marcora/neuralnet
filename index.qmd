@@ -1,0 +1,59 @@
+---
+title: "index"
+format: 
+  html:
+    toc: true
+    df-print: paged
+---
+
+```{r}
+#| output: false
+library(tidyverse)
+library(neuralnet) 
+library(fastDummies)
+```
+
+```{r}
+data <- read_csv("marketing_campaigns_10000.csv", show_col_types = FALSE)
+
+data
+```
+
+```{r}
+data_encoded <- dummy_cols(data,
+                           select_columns = "Platform",
+                           remove_first_dummy = TRUE,
+                           remove_selected_columns = TRUE)
+data_encoded
+```
+```{r}
+data_scaled <- data_encoded %>%
+  mutate(across(c(Budget, AudienceSize, Duration, EstimatedRevenue), scale))
+
+data_scaled
+```
+
+```{r}
+set.seed(123)
+train_indices <- sample(1:nrow(data_scaled), 0.8 * nrow(data_scaled))
+train_data <- data_scaled[train_indices, ]
+test_data <- data_scaled[-train_indices, ]
+```
+
+```{r}
+formula <- as.formula("Success ~ Budget + AudienceSize + Duration +
+                      Platform_Google + Platform_Instagram + Platform_LinkedIn + Platform_TikTok")
+```
+
+
+```{r}
+nn_model <- neuralnet(formula,
+                      data = train_data,
+                      hidden = 3,
+                      linear.output = FALSE,
+                      stepmax = 1e6)
+```
+
+```{r}
+plot(nn_model)
+```
